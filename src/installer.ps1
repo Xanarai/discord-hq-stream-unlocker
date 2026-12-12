@@ -1,4 +1,4 @@
-param(
+﻿param(
     [ValidateSet("Auto", "Install", "Uninstall", "Status")]
     [string]$Mode = "Auto",
     [string]$Channel = "",
@@ -194,16 +194,29 @@ function Get-DiscordStatus($Install) {
     }
 }
 
+function Get-DiscordProcesses($Install) {
+    return @(
+        Get-Process -Name $Install.ProcName -ErrorAction SilentlyContinue | Where-Object {
+            try {
+                $_.Path -and $_.Path.StartsWith($Install.RootDir, [System.StringComparison]::OrdinalIgnoreCase)
+            } catch {
+                $false
+            }
+        }
+    )
+}
+
 function Stop-DiscordProcess($Install) {
-    $procs = Get-Process -Name $Install.ProcName -ErrorAction SilentlyContinue
-    if (-not $procs) { return $false }
+    $procs = Get-DiscordProcesses $Install
+    if (-not $procs -or $procs.Count -eq 0) { return $false }
 
     Write-Host "Закриваємо $($Install.ExeName)..." -ForegroundColor Yellow
     $procs | Stop-Process -Force -ErrorAction SilentlyContinue
 
     for ($i = 0; $i -lt 25; $i++) {
         Start-Sleep -Milliseconds 200
-        if (-not (Get-Process -Name $Install.ProcName -ErrorAction SilentlyContinue)) {
+        $remaining = Get-DiscordProcesses $Install
+        if (-not $remaining -or $remaining.Count -eq 0) {
             Start-Sleep -Milliseconds 300
             return $true
         }
