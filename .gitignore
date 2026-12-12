@@ -1,0 +1,4 @@
+dist/
+*.bat
+node_modules/
+*.log

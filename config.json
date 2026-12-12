@@ -1,0 +1,6 @@
+{
+    "enableStreamQualityBypass": true,
+    "enableHighVideoUploadQuality": true,
+    "enableDevTools": true,
+    "persistAfterUpdates": true
+}
