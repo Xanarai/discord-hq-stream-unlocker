@@ -88,4 +88,4 @@ test.js             unit and end-to-end tests
 
 ## Disclaimer
 
-Modifying the Discord client is against Discord's Terms of Service, and your account can be actioned for it. The code is provided as is, use it at your own risk.
+Modifying the Discord client is against Terms of Service, so there is low possibility that your account could be actioned for it. The code is provided as is, use it at your own risk.
