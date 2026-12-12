@@ -1,4 +1,4 @@
-﻿param(
+param(
     [ValidateSet("Auto", "Install", "Uninstall", "Status")]
     [string]$Mode = "Auto",
     [string]$Channel = "",
@@ -210,7 +210,7 @@ function Stop-DiscordProcess($Install) {
     $procs = Get-DiscordProcesses $Install
     if (-not $procs -or $procs.Count -eq 0) { return $false }
 
-    Write-Host "Закриваємо $($Install.ExeName)..." -ForegroundColor Yellow
+    Write-Host "Closing $($Install.ExeName)..." -ForegroundColor Yellow
     $procs | Stop-Process -Force -ErrorAction SilentlyContinue
 
     for ($i = 0; $i -lt 25; $i++) {
@@ -227,14 +227,14 @@ function Stop-DiscordProcess($Install) {
 function Start-DiscordProcess($Install) {
     $updateExe = Join-Path $Install.RootDir "Update.exe"
     if (Test-Path -LiteralPath $updateExe) {
-        Write-Host "Запускаємо $($Install.Channel)..." -ForegroundColor Cyan
+        Write-Host "Starting $($Install.Channel)..." -ForegroundColor Cyan
         Start-Process -FilePath $updateExe -ArgumentList "--processStart $($Install.ExeName)" | Out-Null
         return
     }
 
     $directExe = Join-Path $Install.AppDir $Install.ExeName
     if (Test-Path -LiteralPath $directExe) {
-        Write-Host "Запускаємо $($Install.Channel)..." -ForegroundColor Cyan
+        Write-Host "Starting $($Install.Channel)..." -ForegroundColor Cyan
         Start-Process -FilePath $directExe | Out-Null
     }
 }
@@ -257,7 +257,7 @@ function Get-RuntimeFiles {
     foreach ($rel in $relativeFiles) {
         $fullPath = Join-Path $baseDir ($rel -replace '/', '\')
         if (-not (Test-Path -LiteralPath $fullPath)) {
-            throw "Не знайдено файл: $fullPath"
+            throw "File not found: $fullPath"
         }
         $result[$rel] = [System.IO.File]::ReadAllBytes($fullPath)
     }
@@ -311,12 +311,12 @@ pause
 
 function Select-TargetInstall($Installs) {
     if ($Installs.Count -eq 0) {
-        throw "Discord не знайдено в %LOCALAPPDATA%."
+        throw "Discord not found in %LOCALAPPDATA%."
     }
     if ($Channel) {
         $match = $Installs | Where-Object { $_.Channel -ieq $Channel } | Select-Object -First 1
         if (-not $match) {
-            throw "Канал '$Channel' не знайдено."
+            throw "Channel '$Channel' not found."
         }
         return $match
     }
@@ -328,7 +328,7 @@ function Select-TargetInstall($Installs) {
 function Invoke-Install($Install) {
     $status = Get-DiscordStatus $Install
     if ($status.State -eq "other-mod") {
-        throw "У Discord вже встановлено інший мод (_app.asar або папка app/ без маркера StreamUnlocker). Спочатку видаліть його."
+        throw "Another Discord mod is already installed (_app.asar or unpacked app/ without StreamUnlocker marker). Uninstall it first."
     }
 
     $wasRunning = Stop-DiscordProcess $Install
@@ -354,12 +354,12 @@ function Invoke-Install($Install) {
     $verifyBytes = Read-AsarFileBytes $status.AppAsar "package.json"
     $verifyPkg = if ($verifyBytes) { ([System.Text.Encoding]::UTF8.GetString($verifyBytes)) | ConvertFrom-Json } else { $null }
     if (-not $verifyPkg -or $verifyPkg.streamUnlocker -ne $true) {
-        throw "Помилка перевірки створеного app.asar."
+        throw "Failed to verify generated app.asar."
     }
 
     Write-Host ""
-    Write-Host "Готово! StreamUnlocker встановлено для $($Install.Channel) ($($Install.Version))." -ForegroundColor Green
-    Write-Host "Файли розміщено в: $TargetDir" -ForegroundColor Gray
+    Write-Host "Done! StreamUnlocker installed for $($Install.Channel) ($($Install.Version))." -ForegroundColor Green
+    Write-Host "Files copied to: $TargetDir" -ForegroundColor Gray
 
     if (-not $NoLaunch -and ($wasRunning -or $Mode -eq "Auto" -or $Mode -eq "Install")) {
         Start-DiscordProcess $Install
@@ -369,11 +369,11 @@ function Invoke-Install($Install) {
 function Invoke-Uninstall($Install) {
     $status = Get-DiscordStatus $Install
     if ($status.State -eq "vanilla") {
-        Write-Host "$($Install.Channel) ($($Install.Version)) вже чистий (оригінальний)." -ForegroundColor Yellow
+        Write-Host "$($Install.Channel) ($($Install.Version)) is already clean (vanilla)." -ForegroundColor Yellow
         return
     }
     if ($status.State -eq "other-mod" -and -not $Force) {
-        throw "Знайдено _app.asar, але app.asar не належить StreamUnlocker. Не чіпаю без -Force."
+        throw "Found _app.asar, but app.asar does not belong to StreamUnlocker. Refusing to modify without -Force."
     }
 
     $wasRunning = Stop-DiscordProcess $Install
@@ -390,7 +390,7 @@ function Invoke-Uninstall($Install) {
     }
 
     Write-Host ""
-    Write-Host "Готово! StreamUnlocker видалено, оригінальний $($Install.Channel) відновлено." -ForegroundColor Green
+    Write-Host "Done! StreamUnlocker uninstalled and original $($Install.Channel) restored." -ForegroundColor Green
 
     if (-not $NoLaunch -and $wasRunning) {
         Start-DiscordProcess $Install
@@ -399,7 +399,7 @@ function Invoke-Uninstall($Install) {
 
 function Show-Status($Installs) {
     if ($Installs.Count -eq 0) {
-        Write-Host "Discord не знайдено в %LOCALAPPDATA%." -ForegroundColor Yellow
+        Write-Host "Discord not found in %LOCALAPPDATA%." -ForegroundColor Yellow
         return
     }
 
@@ -407,9 +407,9 @@ function Show-Status($Installs) {
         $st = Get-DiscordStatus $inst
         Write-Host ""
         Write-Host "[$($inst.Channel)] $($inst.Version)" -ForegroundColor Cyan
-        Write-Host "  Шлях:     $($inst.AppDir)"
-        Write-Host "  Запущено: $(if ($st.Running) { 'так' } else { 'ні' })"
-        Write-Host "  Статус:   $($st.State)"
+        Write-Host "  Path:    $($inst.AppDir)"
+        Write-Host "  Running: $(if ($st.Running) { 'yes' } else { 'no' })"
+        Write-Host "  Status:  $($st.State)"
     }
     Write-Host ""
 }
@@ -433,18 +433,18 @@ try {
             $target = Select-TargetInstall $installs
             $st = Get-DiscordStatus $target
             Write-Host "=== StreamUnlocker ===" -ForegroundColor Cyan
-            Write-Host "Знайдено: $($target.Channel) ($($target.Version)) | Статус: $($st.State)"
+            Write-Host "Found: $($target.Channel) ($($target.Version)) | Status: $($st.State)"
 
             if ($st.State -eq "installed") {
                 Write-Host ""
-                Write-Host "[1] Оновити / перевстановити"
-                Write-Host "[2] Видалити (повернути стандартний Discord)"
-                Write-Host "[0] Вийти"
-                $choice = Read-Host "Виберіть дію"
+                Write-Host "[1] Update / reinstall"
+                Write-Host "[2] Uninstall (restore original Discord)"
+                Write-Host "[0] Exit"
+                $choice = Read-Host "Select an action"
                 switch ($choice) {
                     "1" { Invoke-Install $target }
                     "2" { Invoke-Uninstall $target }
-                    default { Write-Host "Вихід." }
+                    default { Write-Host "Exiting." }
                 }
             } else {
                 Invoke-Install $target
@@ -454,14 +454,14 @@ try {
 
     if (-not $NoPause -and $Mode -ne "Status") {
         Write-Host ""
-        Read-Host "Натисніть Enter щоб закрити"
+        Read-Host "Press Enter to exit"
     }
 } catch {
     Write-Host ""
-    Write-Host "Помилка: $($_.Exception.Message)" -ForegroundColor Red
+    Write-Host "Error: $($_.Exception.Message)" -ForegroundColor Red
     if (-not $NoPause) {
         Write-Host ""
-        Read-Host "Натисніть Enter щоб закрити"
+        Read-Host "Press Enter to exit"
     }
     exit 1
 }
